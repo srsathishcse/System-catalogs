@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Catalogs - Access Portal</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <h1>System Catalogs</h1>
+                <p>Access Portal</p>
+            </div>
+            
+            <div class="role-selection">
+                <div class="role-options">
+                    <div class="role-card admin-role" onclick="selectRole('admin')">
+                        <div class="role-icon">👑</div>
+                        <h3>Administrator</h3>
+                        <button class="role-btn admin-btn">Access as Admin</button>
+                    </div>
+                    
+                    <div class="role-card user-role" onclick="selectRole('user')">
+                        <div class="role-icon">👤</div>
+                        <h3>User</h3>
+                        <button class="role-btn user-btn">Access as User</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function selectRole(role) {
+            // Store the selected role in sessionStorage
+            sessionStorage.setItem('userRole', role);
+            
+            // Redirect to dashboard
+            window.location.href = 'dashboard.html';
+        }
+
+        // Add click animation
+        document.addEventListener('DOMContentLoaded', function() {
+            const roleCards = document.querySelectorAll('.role-card');
+            
+            roleCards.forEach(card => {
+                card.addEventListener('click', function() {
+                    // Add animation class
+                    this.style.transform = 'scale(0.95)';
+                    setTimeout(() => {
+                        this.style.transform = 'scale(1)';
+                    }, 150);
+                });
+            });
+        });
+    </script>
+</body>
+</html>

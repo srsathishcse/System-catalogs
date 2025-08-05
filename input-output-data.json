@@ -1,0 +1,65 @@
+{
+  "templates": {
+    "lexisnexis_credit_input": {
+      "type": "json",
+      "description": "Credit and MVR request",
+      "data": {
+        "ssn": "123-45-6789",
+        "first_name": "John",
+        "last_name": "Doe",
+        "dob": "1980-01-01",
+        "driver_license": "DL123456789"
+      }
+    },
+    "lexisnexis_credit_output": {
+      "type": "json",
+      "description": "Credit and driving record response",
+      "data": {
+        "credit_score": 750,
+        "mvr_status": "clean",
+        "violations": [],
+        "credit_report_id": "CR_789"
+      }
+    },
+    "coastal_property_input": {
+      "type": "json",
+      "description": "Property lookup request",
+      "data": {
+        "address": "123 Ocean Drive",
+        "city": "Miami Beach",
+        "state": "FL",
+        "zip_code": "33139"
+      }
+    },
+    "coastal_property_output": {
+      "type": "json",
+      "description": "Property information response",
+      "data": {
+        "property_id": "CP_456",
+        "flood_zone": "AE",
+        "coastal_risk": "moderate",
+        "property_value": 850000
+      }
+    },
+    "skywire_communication_input": {
+      "type": "json",
+      "description": "Communication request",
+      "data": {
+        "recipient": "+1234567890",
+        "message_type": "sms",
+        "content": "Your verification code is 123456",
+        "priority": "high"
+      }
+    },
+    "skywire_communication_output": {
+      "type": "json",
+      "description": "Communication response",
+      "data": {
+        "message_id": "SW_789",
+        "status": "delivered",
+        "timestamp": "2024-01-15T14:30:00Z",
+        "cost": 0.05
+      }
+    }
+  }
+} 

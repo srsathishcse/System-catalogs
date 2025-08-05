@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Third-Party Systems Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- SheetJS library for Excel file parsing -->
+    <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <h2>System Catalogs</h2>
+            </div>
+            <ul class="sidebar-menu">
+                <li class="menu-item active" onclick="showSection('third-party')">
+                    <div class="menu-icon">🔗</div>
+                    <span>Third Party Systems</span>
+                </li>
+                <li class="menu-item" onclick="showSection('server-details')">
+                    <div class="menu-icon">🖥️</div>
+                    <span>Server Details</span>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content Area -->
+        <div class="main-wrapper">
+            <header class="header">
+                <div class="header-left">
+                    <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+                    <h1 id="pageTitle">Third-Party Systems Dashboard</h1>
+                </div>
+                <div class="header-controls">
+                    <div class="role-indicator">
+                        <span id="currentRole">Loading...</span>
+                        <button onclick="logout()" class="btn-logout" title="Change Role">🚪 Logout</button>
+                    </div>
+                    <div class="environment-selector">
+                        <label for="environment">Environment:</label>
+                        <select id="environment" onchange="filterByEnvironment()">
+                            <option value="dev">Development</option>
+                            <option value="uat">UAT</option>
+                            <option value="prod">Production</option>
+                        </select>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Third Party Systems Section -->
+            <main class="main-content section-content" id="third-party-section">
+            <div class="table-controls">
+                <div class="search-container">
+                    <input type="text" id="searchInput" placeholder="Search systems..." oninput="searchSystems()" class="search-input">
+                    <span class="search-icon">🔍</span>
+                </div>
+                <div class="control-buttons">
+                    <button onclick="exportAllCurrentEnvironment()" class="btn-secondary" title="Export all systems in current environment as text">📋 Export All</button>
+                    <button id="importSystemBtn" onclick="showImportModal()" class="btn-import" style="display: none;" title="Import systems from file">📂 Import Data</button>
+                    <button id="addSystemBtn" onclick="showAddSystemModal()" class="btn-primary" style="display: none;">+ Add New System</button>
+                </div>
+            </div>
+                                <div class="table-container">
+                        <div class="table-responsive">
+                            <table class="systems-table" id="systemsTable">
+                            <thead>
+                                <tr>
+                                    <th class="sortable" onclick="sortTable('name')">
+                                        Name <span class="sort-indicator" id="sort-name"></span>
+                                    </th>
+                                    <th class="sortable" onclick="sortTable('endpoint')">
+                                        Endpoint <span class="sort-indicator" id="sort-endpoint"></span>
+                                    </th>
+                                    <th class="sortable" onclick="sortTable('username')">
+                                        Username <span class="sort-indicator" id="sort-username"></span>
+                                    </th>
+                                    <th class="sortable" onclick="sortTable('company')">
+                                        Company <span class="sort-indicator" id="sort-company"></span>
+                                    </th>
+                                    <th>Input</th>
+                                    <th>Output</th>
+                                    <th id="actionsHeader">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="systemsTableBody">
+                                <!-- System rows will be dynamically inserted here -->
+                            </tbody>
+                        </table>
+                        </div>
+                        
+                        <!-- Pagination for Third-Party Systems -->
+                        <div class="pagination-container" id="systemsPagination" style="display: none;">
+                            <div class="pagination-info">
+                                <span id="systemsPageInfo">Showing 1-10 of 50 records</span>
+                            </div>
+                            <div class="pagination-controls">
+                                <button onclick="changeSystemsPage('prev')" id="systemsPrevBtn" class="pagination-btn">← Previous</button>
+                                <div class="page-numbers" id="systemsPageNumbers"></div>
+                                <button onclick="changeSystemsPage('next')" id="systemsNextBtn" class="pagination-btn">Next →</button>
+                            </div>
+                        </div>
+                        
+                        <div id="emptyState" class="empty-state" style="display: none;">
+                            <h3>No systems found</h3>
+                            <p>No third-party systems are configured for this environment.</p>
+                            <button id="emptyStateAddBtn" onclick="showAddSystemModal()" class="btn-primary" style="display: none;">Add First System</button>
+                        </div>
+                    </div>
+            </main>
+
+            <!-- Server Details Section -->
+            <main class="main-content section-content" id="server-details-section" style="display: none;">
+                <div class="server-details-container">
+                    <div class="server-stats">
+                        <div class="stat-card">
+                            <div class="stat-icon">🖥️</div>
+                            <div class="stat-info">
+                                <h3>Total Servers</h3>
+                                <span class="stat-value" id="totalServers">0</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">🤝</div>
+                            <div class="stat-info">
+                                <h3>Shared Servers</h3>
+                                <span class="stat-value" id="sharedServers">0</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">🔒</div>
+                            <div class="stat-info">
+                                <h3>Dedicated Servers</h3>
+                                <span class="stat-value" id="dedicatedServers">0</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">⚡</div>
+                            <div class="stat-info">
+                                <h3>Environment</h3>
+                                <span class="stat-value" id="currentServerEnv">dev</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Server Management Controls -->
+                    <div class="server-controls">
+                        <div class="search-container">
+                            <input type="text" id="serverSearchInput" placeholder="Search servers..." oninput="searchServers()" class="search-input">
+                            <span class="search-icon">🔍</span>
+                        </div>
+                        <div class="control-buttons">
+                            <button onclick="exportAllServers()" class="btn-secondary" title="Export all servers">📋 Export Servers</button>
+                            <button id="addServerBtn" onclick="showAddServerModal()" class="btn-primary" style="display: none;">+ Add New Server</button>
+                        </div>
+                    </div>
+
+                    <!-- Servers Table -->
+                    <div class="table-container">
+                        <div class="table-responsive">
+                            <table class="systems-table" id="serversTable">
+                                <thead>
+                                    <tr>
+                                        <th class="sortable" onclick="sortServerTable('name')">
+                                            Name <span class="sort-indicator" id="server-sort-name"></span>
+                                        </th>
+                                        <th class="sortable" onclick="sortServerTable('details')">
+                                            Details <span class="sort-indicator" id="server-sort-details"></span>
+                                        </th>
+                                        <th class="sortable" onclick="sortServerTable('owner')">
+                                            Owner <span class="sort-indicator" id="server-sort-owner"></span>
+                                        </th>
+                                        <th class="sortable" onclick="sortServerTable('shared')">
+                                            Shared Server <span class="sort-indicator" id="server-sort-shared"></span>
+                                        </th>
+                                        <th>Contact Details</th>
+                                        <th id="serverActionsHeader">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="serversTableBody">
+                                    <!-- Server rows will be dynamically inserted here -->
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- Pagination for Servers -->
+                        <div class="pagination-container" id="serversPagination" style="display: none;">
+                            <div class="pagination-info">
+                                <span id="serversPageInfo">Showing 1-10 of 20 records</span>
+                            </div>
+                            <div class="pagination-controls">
+                                <button onclick="changeServersPage('prev')" id="serversPrevBtn" class="pagination-btn">← Previous</button>
+                                <div class="page-numbers" id="serversPageNumbers"></div>
+                                <button onclick="changeServersPage('next')" id="serversNextBtn" class="pagination-btn">Next →</button>
+                            </div>
+                        </div>
+                        
+                        <div id="serverEmptyState" class="empty-state" style="display: none;">
+                            <h3>No servers found</h3>
+                            <p>No servers are configured for this environment.</p>
+                            <button id="emptyStateAddServerBtn" onclick="showAddServerModal()" class="btn-primary" style="display: none;">Add First Server</button>
+                        </div>
+                    </div>
+
+
+                </div>
+            </main>
+        </div>
+
+        <!-- Add System Modal -->
+        <div id="addSystemModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Add New Third-Party System</h2>
+                    <span class="close" onclick="closeAddSystemModal()">&times;</span>
+                </div>
+                <form id="addSystemForm" onsubmit="addNewSystem(event)">
+                    <div class="form-group">
+                        <label for="systemName">Name:</label>
+                        <input type="text" id="systemName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="systemUrl">Endpoint:</label>
+                        <input type="url" id="systemUrl" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="systemUsername">Username:</label>
+                        <input type="text" id="systemUsername" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="systemOwner">Company:</label>
+                        <input type="text" id="systemOwner" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="systemExternal">External:</label>
+                        <select id="systemExternal" required>
+                            <option value="">Select...</option>
+                            <option value="Y">Yes (Y)</option>
+                            <option value="N">No (N)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="systemInput">Input:</label>
+                        <textarea id="systemInput" rows="4" placeholder="Enter input content" required></textarea>
+                        <small style="color: #666; font-size: 12px;">Enter input format (JSON, XML, etc.)</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="systemOutput">Output:</label>
+                        <textarea id="systemOutput" rows="4" placeholder="Enter output content" required></textarea>
+                        <small style="color: #666; font-size: 12px;">Enter output format (JSON, XML, etc.)</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="systemEnvironment">Environment:</label>
+                        <select id="systemEnvironment" required>
+                            <option value="dev">Development</option>
+                            <option value="uat">UAT</option>
+                            <option value="prod">Production</option>
+                        </select>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" onclick="closeAddSystemModal()" class="btn-secondary">Cancel</button>
+                        <button type="submit" class="btn-primary">Add System</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Edit System Modal -->
+        <div id="editSystemModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Edit Third-Party System</h2>
+                    <span class="close" onclick="closeEditSystemModal()">&times;</span>
+                </div>
+                <form id="editSystemForm" onsubmit="updateSystem(event)">
+                    <input type="hidden" id="editSystemId">
+                    <div class="form-group">
+                        <label for="editSystemName">Name:</label>
+                        <input type="text" id="editSystemName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editSystemUrl">Endpoint:</label>
+                        <input type="url" id="editSystemUrl" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editSystemUsername">Username:</label>
+                        <input type="text" id="editSystemUsername" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editSystemOwner">Company:</label>
+                        <input type="text" id="editSystemOwner" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editSystemExternal">External:</label>
+                        <select id="editSystemExternal" required>
+                            <option value="">Select...</option>
+                            <option value="Y">Yes (Y)</option>
+                            <option value="N">No (N)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="editSystemInput">Input:</label>
+                        <textarea id="editSystemInput" rows="4" placeholder="Enter input content" required></textarea>
+                        <small style="color: #666; font-size: 12px;">Enter input format (JSON, XML, etc.)</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="editSystemOutput">Output:</label>
+                        <textarea id="editSystemOutput" rows="4" placeholder="Enter output content" required></textarea>
+                        <small style="color: #666; font-size: 12px;">Enter output format (JSON, XML, etc.)</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="editSystemEnvironment">Environment:</label>
+                        <select id="editSystemEnvironment" required>
+                            <option value="dev">Development</option>
+                            <option value="uat">UAT</option>
+                            <option value="prod">Production</option>
+                        </select>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" onclick="closeEditSystemModal()" class="btn-secondary">Cancel</button>
+                        <button type="submit" class="btn-primary">Update System</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Delete Confirmation Modal -->
+        <div id="deleteConfirmModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Confirm Delete</h2>
+                    <span class="close" onclick="closeDeleteConfirmModal()">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to delete this system?</p>
+                    <div class="system-preview">
+                        <strong id="deleteSystemName"></strong>
+                        <p id="deleteSystemUrl"></p>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" onclick="closeDeleteConfirmModal()" class="btn-secondary">Cancel</button>
+                        <button type="button" onclick="confirmDelete()" class="btn-danger">Delete System</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- View Content Modal -->
+        <div id="viewContentModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="viewContentTitle">View Content</h2>
+                    <span class="close" onclick="closeViewContentModal()">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <pre id="viewContentText" class="selectable-content"></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Import Data Modal -->
+        <div id="importModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Import Systems Data</h2>
+                    <span class="close" onclick="closeImportModal()">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <div class="import-options">
+                        <h3>Select Import Method</h3>
+                        <div class="import-methods">
+                            <div class="import-method" onclick="selectImportMethod('file')">
+                                <div class="method-icon">📁</div>
+                                <h4>Upload File</h4>
+                                                                 <p>Import from CSV, JSON, or Excel file</p>
+                            </div>
+                            <div class="import-method" onclick="selectImportMethod('text')">
+                                <div class="method-icon">📝</div>
+                                <h4>Paste Data</h4>
+                                                                 <p>Copy and paste CSV, JSON, or Excel data</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- File Upload Section -->
+                    <div id="fileImportSection" class="import-section" style="display: none;">
+                        <h3>Upload File</h3>
+                        <div class="file-upload-area" ondrop="handleFileDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+                            <div class="upload-icon">📂</div>
+                            <p>Drag and drop your file here or click to browse</p>
+                            <small>Supports CSV, JSON, Excel (.xlsx, .xls) files</small>
+                            <input type="file" id="fileInput" accept=".csv,.json,.xlsx,.xls" onchange="handleFileSelect(event)" style="display: none;">
+                            <button type="button" onclick="document.getElementById('fileInput').click()" class="btn-secondary">Choose File</button>
+                        </div>
+                        <div class="file-info" id="fileInfo" style="display: none;">
+                            <p><strong>Selected file:</strong> <span id="fileName"></span></p>
+                            <p><strong>Size:</strong> <span id="fileSize"></span></p>
+                            <p><strong>Type:</strong> <span id="fileType"></span></p>
+                        </div>
+                    </div>
+
+                    <!-- Text Input Section -->
+                    <div id="textImportSection" class="import-section" style="display: none;">
+                        <h3>Paste Data</h3>
+                        <div class="form-group">
+                            <label for="importFormat">Data Format:</label>
+                            <select id="importFormat">
+                                <option value="json">JSON</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="importTextArea">Data Content:</label>
+                            <textarea id="importTextArea" rows="10" placeholder="Paste your CSV, JSON data, or Excel data copied as CSV here..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Import Options -->
+                    <div id="importOptionsSection" class="import-section" style="display: none;">
+                        <h3>Import Options</h3>
+                        <div class="form-group">
+                            <label for="targetEnvironment">Target Environment:</label>
+                            <select id="targetEnvironment">
+                                <option value="dev">Development</option>
+                                <option value="uat">UAT</option>
+                                <option value="prod">Production</option>
+                            </select>
+                        </div>
+                        <div class="import-preview" id="importPreview" style="display: none;">
+                            <h4>Data Preview</h4>
+                            <div class="preview-stats">
+                                <span id="previewCount">0 systems found</span>
+                            </div>
+                            <div class="preview-table-container">
+                                <table class="preview-table">
+                                    <thead id="previewTableHead"></thead>
+                                    <tbody id="previewTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" onclick="closeImportModal()" class="btn-secondary">Cancel</button>
+                        <button type="button" id="processImportBtn" onclick="processImport()" class="btn-primary" style="display: none;">Process Import</button>
+                        <button type="button" id="confirmImportBtn" onclick="confirmImport()" class="btn-primary" style="display: none;">Confirm Import</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Server Modal -->
+        <div id="addServerModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Add New Server</h2>
+                    <span class="close" onclick="closeAddServerModal()">&times;</span>
+                </div>
+                <form id="addServerForm" onsubmit="addNewServer(event)">
+                    <div class="form-group">
+                        <label for="serverName">Server Name:</label>
+                        <input type="text" id="serverName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="serverDetails">Details:</label>
+                        <textarea id="serverDetails" rows="3" placeholder="Server specifications, OS, etc." required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="serverOwner">Owner:</label>
+                        <input type="text" id="serverOwner" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="serverShared">Shared Server:</label>
+                        <select id="serverShared" required>
+                            <option value="">Select...</option>
+                            <option value="Y">Yes (Y)</option>
+                            <option value="N">No (N)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="serverContact">Contact Details:</label>
+                        <textarea id="serverContact" rows="3" placeholder="Email, phone, team contact..." required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="serverEnvironment">Environment:</label>
+                        <select id="serverEnvironment" required>
+                            <option value="dev">Development</option>
+                            <option value="uat">UAT</option>
+                            <option value="prod">Production</option>
+                        </select>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" onclick="closeAddServerModal()" class="btn-secondary">Cancel</button>
+                        <button type="submit" class="btn-primary">Add Server</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Edit Server Modal -->
+        <div id="editServerModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Edit Server</h2>
+                    <span class="close" onclick="closeEditServerModal()">&times;</span>
+                </div>
+                <form id="editServerForm" onsubmit="updateServer(event)">
+                    <input type="hidden" id="editServerId">
+                    <div class="form-group">
+                        <label for="editServerName">Server Name:</label>
+                        <input type="text" id="editServerName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editServerDetails">Details:</label>
+                        <textarea id="editServerDetails" rows="3" placeholder="Server specifications, OS, etc." required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="editServerOwner">Owner:</label>
+                        <input type="text" id="editServerOwner" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editServerShared">Shared Server:</label>
+                        <select id="editServerShared" required>
+                            <option value="">Select...</option>
+                            <option value="Y">Yes (Y)</option>
+                            <option value="N">No (N)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="editServerContact">Contact Details:</label>
+                        <textarea id="editServerContact" rows="3" placeholder="Email, phone, team contact..." required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="editServerEnvironment">Environment:</label>
+                        <select id="editServerEnvironment" required>
+                            <option value="dev">Development</option>
+                            <option value="uat">UAT</option>
+                            <option value="prod">Production</option>
+                        </select>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" onclick="closeEditServerModal()" class="btn-secondary">Cancel</button>
+                        <button type="submit" class="btn-primary">Update Server</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Delete Server Confirmation Modal -->
+        <div id="deleteServerConfirmModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Confirm Delete</h2>
+                    <span class="close" onclick="closeDeleteServerConfirmModal()">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to delete this server?</p>
+                    <div class="system-preview">
+                        <strong id="deleteServerName"></strong>
+                        <p id="deleteServerDetails"></p>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" onclick="closeDeleteServerConfirmModal()" class="btn-secondary">Cancel</button>
+                        <button type="button" onclick="confirmDeleteServer()" class="btn-danger">Delete Server</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html> 
